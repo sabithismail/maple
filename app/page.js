@@ -1,8 +1,13 @@
 import ThreeBackground from './components/ThreeBackground';
+import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import TrustedBy from './components/TrustedBy';
 import DeadCodeGauge from './components/DeadCodeGauge';
 import ConfidenceStats from './components/ConfidenceStats';
 import FlaggedItemsList from './components/FlaggedItemsList';
+import EngineArchitecture from './components/EngineArchitecture';
+import CTAStrip from './components/CTAStrip';
+import Footer from './components/Footer';
 
 // Mock data for now - swap this for a Supabase query once the
 // content/embeddings tables are wired to real scan results.
@@ -33,7 +38,9 @@ export default function Home() {
       <ThreeBackground />
 
       <div className="relative z-10">
+        <Navbar />
         <Hero />
+        <TrustedBy />
 
         <section className="max-w-3xl mx-auto px-4 pb-24">
           <div
@@ -45,6 +52,10 @@ export default function Home() {
             <FlaggedItemsList items={mockItems} />
           </div>
         </section>
+
+        <EngineArchitecture />
+        <CTAStrip />
+        <Footer />
       </div>
     </main>
   );
