@@ -1,0 +1,133 @@
+// Same detection technique as the Python analyzers, ported to JS so it
+// can run inside a Next.js API route (Vercel's serverless functions run
+// Node, not Python).
+
+function scoreConfidence(occurrences) {
+  const externalRefs = Math.max(occurrences - 1, 0);
+  if (externalRefs === 0) return 65;
+  if (externalRefs === 1) return 30;
+  return 10;
+}
+
+function classifyRisk(confidence) {
+  if (confidence >= 60) return { risk: 'LOW', recommendation: 'SAFE TO REMOVE' };
+  if (confidence >= 35) return { risk: 'MEDIUM', recommendation: 'REVIEW BEFORE REMOVAL' };
+  return { risk: 'HIGH', recommendation: 'DO NOT REMOVE' };
+}
+
+function countOccurrences(name, code) {
+  const pattern = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g');
+  const matches = code.match(pattern);
+  return matches ? matches.length : 0;
+}
+
+export function analyzePython(code) {
+  const dead = [];
+  const funcPattern = /^\s*def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+  let match;
+
+  while ((match = funcPattern.exec(code)) !== null) {
+    const name = match[1];
+    const line = code.slice(0, match.index).split('\n').length;
+    const occurrences = countOccurrences(name, code);
+
+    if (occurrences <= 1) {
+      const confidence = scoreConfidence(occurrences);
+      const { risk, recommendation } = classifyRisk(confidence);
+      dead.push({
+        name,
+        qualifiedName: name,
+        line,
+        type: 'function',
+        confidence,
+        risk,
+        recommendation,
+        reason: 'Function was defined but no static reference was found.',
+      });
+    }
+  }
+
+  return dead;
+}
+
+export function analyzeJavaScript(code) {
+  const dead = [];
+  const functionPattern = /function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+  const arrowPattern = /(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*\([^)]*\)\s*=>/g;
+
+  const found = [];
+  let match;
+
+  while ((match = functionPattern.exec(code)) !== null) {
+    found.push({ name: match[1], index: match.index, type: 'function' });
+  }
+  while ((match = arrowPattern.exec(code)) !== null) {
+    found.push({ name: match[1], index: match.index, type: 'arrow function' });
+  }
+
+  for (const fn of found) {
+    const line = code.slice(0, fn.index).split('\n').length;
+    const occurrences = countOccurrences(fn.name, code);
+
+    if (occurrences <= 1) {
+      const confidence = scoreConfidence(occurrences);
+      const { risk, recommendation } = classifyRisk(confidence);
+      dead.push({
+        name: fn.name,
+        qualifiedName: fn.name,
+        line,
+        type: fn.type,
+        confidence,
+        risk,
+        recommendation,
+        reason: 'Function was defined but no static reference was found.',
+      });
+    }
+  }
+
+  return dead;
+}
+
+export function analyzeJava(code) {
+  const dead = [];
+  const methodPattern =
+    /(?:public|private|protected)?\s*(?:static\s+)?(?:final\s+)?[A-Za-z_<>[\],? ]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)\s*(?:throws\s+[A-Za-z_, ]+)?\{/g;
+
+  let match;
+  while ((match = methodPattern.exec(code)) !== null) {
+    const name = match[1];
+    if (name === 'main') continue;
+
+    const line = code.slice(0, match.index).split('\n').length;
+    const occurrences = countOccurrences(name, code);
+
+    if (occurrences <= 1) {
+      const confidence = scoreConfidence(occurrences);
+      const { risk, recommendation } = classifyRisk(confidence);
+      dead.push({
+        name,
+        qualifiedName: name,
+        line,
+        type: 'method',
+        confidence,
+        risk,
+        recommendation,
+        reason: 'Method was defined but no static reference was found.',
+      });
+    }
+  }
+
+  return dead;
+}
+
+const EXTENSION_MAP = {
+  '.py': { language: 'Python', analyzer: analyzePython },
+  '.js': { language: 'JavaScript', analyzer: analyzeJavaScript },
+  '.jsx': { language: 'JavaScript', analyzer: analyzeJavaScript },
+  '.java': { language: 'Java', analyzer: analyzeJava },
+};
+
+export function getAnalyzerForFile(filename) {
+  const ext = filename.slice(filename.lastIndexOf('.')).toLowerCase();
+  return EXTENSION_MAP[ext] || null;
+}

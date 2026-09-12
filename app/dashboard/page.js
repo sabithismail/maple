@@ -4,6 +4,7 @@ import DeadCodeGauge from '../components/DeadCodeGauge';
 import ConfidenceStats from '../components/ConfidenceStats';
 import FlaggedItemsList from '../components/FlaggedItemsList';
 import DownloadReportButton from '../components/DownloadReportButton';
+import ScanForm from '../components/ScanForm';
 
 const mockItems = [
   {
@@ -91,6 +92,8 @@ export default async function DashboardPage() {
             </form>
           </div>
         </div>
+
+        <ScanForm />
 
         <div
           className="rounded-drawer border p-6"
