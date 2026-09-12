@@ -122,6 +122,13 @@ const JAVA_IMPLICIT_NAMES = new Set([
   'finalize',
 ]);
 
+// Control-flow keywords that look like method calls in the regex
+// (e.g. "if (x) {", "for (i=0;...) {") and would otherwise be
+// misdetected as method definitions.
+const JAVA_KEYWORDS = new Set([
+  'if', 'for', 'while', 'switch', 'catch', 'synchronized', 'try', 'else', 'do',
+]);
+
 export function analyzeJava(code) {
   const dead = [];
   const methodPattern =
@@ -130,7 +137,7 @@ export function analyzeJava(code) {
   let match;
   while ((match = methodPattern.exec(code)) !== null) {
     const name = match[1];
-    if (name === 'main' || JAVA_IMPLICIT_NAMES.has(name)) continue;
+    if (name === 'main' || JAVA_IMPLICIT_NAMES.has(name) || JAVA_KEYWORDS.has(name)) continue;
 
     const line = code.slice(0, match.index).split('\n').length;
     const occurrences = countOccurrences(name, code);
