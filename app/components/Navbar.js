@@ -76,15 +76,16 @@ export default function Navbar() {
         <span className="hidden sm:flex items-center gap-1 font-code text-xs text-textMuted">
           &#9733; 4.8k
         </span>
-        <a href="#" className="font-body text-sm text-textMuted hover:text-white transition-colors hidden sm:inline">
+        <a href="/login" className="font-body text-sm text-textMuted hover:text-white transition-colors hidden sm:inline">
           Sign In
         </a>
-        <button
+        <a
+          href="/signup"
           className="font-headline text-sm font-semibold px-4 py-2 rounded-sm"
           style={{ background: '#38BDF8', color: '#082F49' }}
         >
           Get Started
-        </button>
+        </a>
       </div>
     </nav>
   );
