@@ -87,6 +87,10 @@ export async function POST(request) {
   }
 
   // 4. Insert results into content table
+  // Clear previous scan results for this user before inserting fresh ones,
+  // so re-scanning doesn't just keep stacking rows on top of old scans.
+  await supabase.from('content').delete().eq('owner_id', user.id);
+
   const rows = flagged.map((item) => ({
     owner_id: user.id,
     title: item.qualifiedName,

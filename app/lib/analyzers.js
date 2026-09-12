@@ -28,6 +28,14 @@ export function analyzePython(code) {
 
   while ((match = funcPattern.exec(code)) !== null) {
     const name = match[1];
+
+    // Skip dunder methods (called implicitly by Python's own machinery,
+    // not by literal name reference) and test functions (called by test
+    // runners via reflection) - both are near-guaranteed false positives.
+    const isDunder = name.startsWith('__') && name.endsWith('__');
+    const isTest = name.startsWith('test_') || name === 'setUp' || name === 'tearDown';
+    if (isDunder || isTest) continue;
+
     const line = code.slice(0, match.index).split('\n').length;
     const occurrences = countOccurrences(name, code);
 
