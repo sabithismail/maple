@@ -3,8 +3,8 @@ import { createClient } from '../lib/supabase-server';
 import DeadCodeGauge from '../components/DeadCodeGauge';
 import ConfidenceStats from '../components/ConfidenceStats';
 import FlaggedItemsList from '../components/FlaggedItemsList';
+import DownloadReportButton from '../components/DownloadReportButton';
 
-// Fallback so the dashboard isn't empty before any real scan has been run.
 const mockItems = [
   {
     name: 'legacyUserTransformer.ts',
@@ -37,8 +37,6 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
-  // Real scan results live in `content`, one row per flagged symbol.
-  // metadata jsonb holds: { type, path, confidence, total_lines }
   const { data: rows } = await supabase
     .from('content')
     .select('title, metadata, created_at')
@@ -75,14 +73,23 @@ export default async function DashboardPage() {
               {!hasRealData && ' \u2014 showing sample data, no scans run yet'}
             </p>
           </div>
-          <form action="/auth/signout" method="post">
-            <button
-              className="font-code text-xs px-3 py-1.5 rounded-sm border"
-              style={{ borderColor: 'rgba(255,255,255,0.1)', color: '#bdc8d1' }}
-            >
-              Sign out
-            </button>
-          </form>
+          <div className="flex items-center gap-3">
+            <DownloadReportButton
+              count={count}
+              totalLines={totalLines}
+              confidenceScore={avgConfidence}
+              riskLabel={riskLabel}
+              items={items}
+            />
+            <form action="/auth/signout" method="post">
+              <button
+                className="font-code text-xs px-3 py-1.5 rounded-sm border"
+                style={{ borderColor: 'rgba(255,255,255,0.1)', color: '#bdc8d1' }}
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
 
         <div
