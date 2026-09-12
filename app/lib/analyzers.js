@@ -58,6 +58,19 @@ export function analyzePython(code) {
   return dead;
 }
 
+const JS_IMPLICIT_NAMES = new Set([
+  'constructor',
+  // React lifecycle methods - called implicitly by the framework, never
+  // referenced by name in the file itself
+  'render',
+  'componentDidMount',
+  'componentDidUpdate',
+  'componentWillUnmount',
+  'shouldComponentUpdate',
+  'getDerivedStateFromProps',
+  'componentDidCatch',
+]);
+
 export function analyzeJavaScript(code) {
   const dead = [];
   const functionPattern = /function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
@@ -74,6 +87,8 @@ export function analyzeJavaScript(code) {
   }
 
   for (const fn of found) {
+    if (JS_IMPLICIT_NAMES.has(fn.name)) continue;
+
     const line = code.slice(0, fn.index).split('\n').length;
     const occurrences = countOccurrences(fn.name, code);
 
@@ -96,6 +111,17 @@ export function analyzeJavaScript(code) {
   return dead;
 }
 
+const JAVA_IMPLICIT_NAMES = new Set([
+  // Overrides of java.lang.Object - called implicitly by collections,
+  // string concatenation, equality checks, etc. Never called by literal
+  // name reference, so flagging them as unused is almost always wrong.
+  'toString',
+  'equals',
+  'hashCode',
+  'clone',
+  'finalize',
+]);
+
 export function analyzeJava(code) {
   const dead = [];
   const methodPattern =
@@ -104,7 +130,7 @@ export function analyzeJava(code) {
   let match;
   while ((match = methodPattern.exec(code)) !== null) {
     const name = match[1];
-    if (name === 'main') continue;
+    if (name === 'main' || JAVA_IMPLICIT_NAMES.has(name)) continue;
 
     const line = code.slice(0, match.index).split('\n').length;
     const occurrences = countOccurrences(name, code);
