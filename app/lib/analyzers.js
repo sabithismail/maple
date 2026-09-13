@@ -2,11 +2,16 @@
 // can run inside a Next.js API route (Vercel's serverless functions run
 // Node, not Python).
 
-function scoreConfidence(occurrences) {
-  const externalRefs = Math.max(occurrences - 1, 0);
-  if (externalRefs === 0) return 65;
-  if (externalRefs === 1) return 30;
-  return 10;
+// Confidence is based on visibility, not just "0 references found in this
+// file" - that signal alone can never distinguish safe cases from risky
+// ones, since anything flagged already has 0 in-file references by
+// definition. A private/underscore-prefixed symbol can only be used
+// within this file, so 0 references here is strong evidence it's dead
+// (green). A public symbol could easily be used from another file this
+// scanner never sees, so 0 references here is much weaker evidence
+// (amber) - "review before removal" is the honest answer, not "safe."
+function scoreConfidence(isLikelyPrivate) {
+  return isLikelyPrivate ? 65 : 45;
 }
 
 function classifyRisk(confidence) {
@@ -40,7 +45,8 @@ export function analyzePython(code) {
     const occurrences = countOccurrences(name, code);
 
     if (occurrences <= 1) {
-      const confidence = scoreConfidence(occurrences);
+      const isLikelyPrivate = name.startsWith('_');
+      const confidence = scoreConfidence(isLikelyPrivate);
       const { risk, recommendation } = classifyRisk(confidence);
       dead.push({
         name,
@@ -50,7 +56,9 @@ export function analyzePython(code) {
         confidence,
         risk,
         recommendation,
-        reason: 'Function was defined but no static reference was found.',
+        reason: isLikelyPrivate
+          ? 'Function was defined but no static reference was found in this file.'
+          : 'Function was defined but no static reference was found in this file - public symbols may be used elsewhere in the codebase.',
       });
     }
   }
@@ -93,7 +101,8 @@ export function analyzeJavaScript(code) {
     const occurrences = countOccurrences(fn.name, code);
 
     if (occurrences <= 1) {
-      const confidence = scoreConfidence(occurrences);
+      const isLikelyPrivate = fn.name.startsWith('_');
+      const confidence = scoreConfidence(isLikelyPrivate);
       const { risk, recommendation } = classifyRisk(confidence);
       dead.push({
         name: fn.name,
@@ -103,7 +112,9 @@ export function analyzeJavaScript(code) {
         confidence,
         risk,
         recommendation,
-        reason: 'Function was defined but no static reference was found.',
+        reason: isLikelyPrivate
+          ? 'Function was defined but no static reference was found in this file.'
+          : 'Function was defined but no static reference was found in this file - could still be used elsewhere.',
       });
     }
   }
@@ -132,18 +143,39 @@ const JAVA_KEYWORDS = new Set([
 export function analyzeJava(code) {
   const dead = [];
   const methodPattern =
-    /(?:public|private|protected)?\s*(?:static\s+)?(?:final\s+)?[A-Za-z_<>[\],? ]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)\s*(?:throws\s+[A-Za-z_, ]+)?\{/g;
+    /(public|private|protected)?\s*(?:static\s+)?(?:final\s+)?[A-Za-z_<>[\],? ]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)\s*(?:throws\s+[A-Za-z_, ]+)?\{/g;
 
   let match;
   while ((match = methodPattern.exec(code)) !== null) {
-    const name = match[1];
+    const modifierText = match[0].trimStart();
+    const modifier = modifierText.startsWith('private')
+      ? 'private'
+      : modifierText.startsWith('protected')
+      ? 'protected'
+      : modifierText.startsWith('public')
+      ? 'public'
+      : null; // package-private, no modifier written
+    const name = match[2];
     if (name === 'main' || JAVA_IMPLICIT_NAMES.has(name) || JAVA_KEYWORDS.has(name)) continue;
 
     const line = code.slice(0, match.index).split('\n').length;
     const occurrences = countOccurrences(name, code);
 
     if (occurrences <= 1) {
-      const confidence = scoreConfidence(occurrences);
+      // Java has three real visibility levels, giving a genuine
+      // three-way confidence split instead of just two buckets:
+      // private -> can only be called from this file, 0 refs is strong
+      //   evidence of dead code (green).
+      // protected / package-private (no modifier shown) -> callable from
+      //   other classes in the same package, moderate uncertainty (amber).
+      // public -> could be called from anywhere in the codebase, or even
+      //   be part of a public API external code depends on - the
+      //   riskiest to claim "safe to remove" (red).
+      let confidence;
+      if (modifier === 'private') confidence = 65;
+      else if (modifier === 'protected' || !modifier) confidence = 45;
+      else confidence = 25; // public
+
       const { risk, recommendation } = classifyRisk(confidence);
       dead.push({
         name,
@@ -153,7 +185,9 @@ export function analyzeJava(code) {
         confidence,
         risk,
         recommendation,
-        reason: 'Method was defined but no static reference was found.',
+        reason: modifier === 'private'
+          ? 'Method was defined but no static reference was found in this file.'
+          : `Method was defined but no static reference was found in this file - ${modifier || 'package-private'} methods may be called from other files.`,
       });
     }
   }
