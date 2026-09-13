@@ -94,6 +94,8 @@ export async function POST(request) {
       risk: item.risk,
       recommendation: item.recommendation,
       source_repo: repoUrl,
+      // Direct link to the exact flagged line, so "View" goes somewhere real
+      github_url: `https://github.com/${owner}/${repo}/blob/${branch}/${item.filePath}#L${item.line}`,
     },
   }));
 
@@ -104,9 +106,6 @@ export async function POST(request) {
     }
   }
 
-  // Record that a scan happened, even if it found nothing - this is what
-  // lets the dashboard distinguish "never scanned" from "scanned, clean."
-  // Upsert (not update) since a profiles row may not exist yet for this user.
   await supabase
     .from('profiles')
     .upsert({

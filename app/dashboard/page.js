@@ -64,6 +64,7 @@ export default async function DashboardPage() {
       type: row.metadata?.type ?? 'Unknown',
       path: row.metadata?.path ?? '',
       confidence: row.metadata?.confidence ?? 0,
+      githubUrl: row.metadata?.github_url ?? null,
     }));
     totalLines = profile.last_scan_total_lines ?? 0;
   }

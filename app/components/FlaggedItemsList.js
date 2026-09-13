@@ -16,6 +16,11 @@ export default function FlaggedItemsList({ items = [] }) {
       <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
         {items.map((item, i) => {
           const tier = getConfidenceTier(item.confidence);
+          const ButtonTag = item.githubUrl ? 'a' : 'button';
+          const buttonProps = item.githubUrl
+            ? { href: item.githubUrl, target: '_blank', rel: 'noopener noreferrer' }
+            : { disabled: true, title: 'No source link available for this item' };
+
           return (
             <div
               key={i}
@@ -39,12 +44,13 @@ export default function FlaggedItemsList({ items = [] }) {
                   </p>
                 </div>
               </div>
-              <button
-                className="font-code text-[11px] px-3 py-1 rounded-sm flex-shrink-0"
+              <ButtonTag
+                {...buttonProps}
+                className="font-code text-[11px] px-3 py-1 rounded-sm flex-shrink-0 inline-block text-center disabled:opacity-40"
                 style={{ background: tier.bg, color: tier.color, border: `1px solid ${tier.border}` }}
               >
-                {tier.tier === 'safe' ? 'Prune' : tier.tier === 'warn' ? 'Review' : 'Ignore Rule'}
-              </button>
+                View
+              </ButtonTag>
             </div>
           );
         })}
