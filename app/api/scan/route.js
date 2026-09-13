@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../lib/supabase-server';
 import { getAnalyzerForFile } from '../../lib/analyzers';
 
-const MAX_FILES = 40; // keep scans fast enough to avoid serverless timeouts
+const MAX_FILES = 40;
 
 function parseRepoUrl(url) {
   try {
@@ -36,7 +36,6 @@ export async function POST(request) {
 
   const { owner, repo } = parsed;
 
-  // 1. Get default branch
   const repoInfoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
   if (!repoInfoRes.ok) {
     return NextResponse.json({ error: 'Repo not found or private. Only public repos are supported right now.' }, { status: 404 });
@@ -44,7 +43,6 @@ export async function POST(request) {
   const repoInfo = await repoInfoRes.json();
   const branch = repoInfo.default_branch;
 
-  // 2. Get full file tree
   const treeRes = await fetch(
     `https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`
   );
@@ -62,7 +60,6 @@ export async function POST(request) {
     return NextResponse.json({ error: 'No Python, JavaScript, or Java files found in this repo.' }, { status: 200 });
   }
 
-  // 3. Fetch and analyze each file
   let totalLines = 0;
   const flagged = [];
 
@@ -78,17 +75,11 @@ export async function POST(request) {
     const results = analyzer(code);
 
     for (const item of results) {
-      flagged.push({
-        ...item,
-        language,
-        filePath: file.path,
-      });
+      flagged.push({ ...item, language, filePath: file.path });
     }
   }
 
-  // 4. Insert results into content table
-  // Clear previous scan results for this user before inserting fresh ones,
-  // so re-scanning doesn't just keep stacking rows on top of old scans.
+  // Clear previous scan results before inserting fresh ones
   await supabase.from('content').delete().eq('owner_id', user.id);
 
   const rows = flagged.map((item) => ({
@@ -112,6 +103,20 @@ export async function POST(request) {
       return NextResponse.json({ error: `Scan completed but saving results failed: ${insertError.message}` }, { status: 500 });
     }
   }
+
+  // Record that a scan happened, even if it found nothing - this is what
+  // lets the dashboard distinguish "never scanned" from "scanned, clean."
+  // Upsert (not update) since a profiles row may not exist yet for this user.
+  await supabase
+    .from('profiles')
+    .upsert({
+      id: user.id,
+      last_scan_at: new Date().toISOString(),
+      last_scan_repo: repoUrl,
+      last_scan_total_lines: totalLines,
+      last_scan_flagged_count: flagged.length,
+      last_scan_files_count: codeFiles.length,
+    });
 
   return NextResponse.json({
     success: true,
