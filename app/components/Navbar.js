@@ -1,5 +1,12 @@
 export default function Navbar() {
-  const links = ['Product', 'Architecture', 'Benchmarks', 'Docs', 'Pricing', 'Changelog'];
+  const links = [
+    { label: 'Product', href: '#hero' },
+    { label: 'Architecture', href: '#architecture' },
+    { label: 'Benchmarks', href: '#benchmarks' },
+    { label: 'Docs', href: '/docs' },
+    { label: 'Pricing', href: '/pricing' },
+    { label: 'Changelog', href: '/changelog' },
+  ];
 
   return (
     <nav className="relative z-20 flex items-center justify-between px-6 sm:px-10 py-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
@@ -66,8 +73,8 @@ export default function Navbar() {
 
       <div className="hidden md:flex items-center gap-6">
         {links.map((link) => (
-          <a key={link} href="#" className="font-body text-sm text-textMuted hover:text-white transition-colors">
-            {link}
+          <a key={link.label} href={link.href} className="font-body text-sm text-textMuted hover:text-white transition-colors">
+            {link.label}
           </a>
         ))}
       </div>

@@ -24,7 +24,7 @@ const features = [
 
 export default function EngineArchitecture() {
   return (
-    <section className="relative z-10 max-w-5xl mx-auto px-4 py-20">
+    <section id="architecture" className="relative z-10 max-w-5xl mx-auto px-4 py-20">
       <div className="text-center mb-12">
         <span className="font-code text-xs text-primary uppercase tracking-widest">Engine Architecture</span>
         <h2 className="font-headline text-3xl font-bold text-white mt-3">
@@ -47,9 +47,6 @@ export default function EngineArchitecture() {
             </div>
             <h3 className="font-headline text-base font-semibold text-white mb-2">{f.title}</h3>
             <p className="font-body text-sm text-textMuted leading-relaxed mb-4">{f.body}</p>
-            <a href="#" className="font-code text-xs" style={{ color: f.color }}>
-              {f.link} &rsaquo;
-            </a>
           </div>
         ))}
       </div>

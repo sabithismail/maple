@@ -9,8 +9,6 @@ import EngineArchitecture from './components/EngineArchitecture';
 import CTAStrip from './components/CTAStrip';
 import Footer from './components/Footer';
 
-// Mock data for now - swap this for a Supabase query once the
-// content/embeddings tables are wired to real scan results.
 const mockItems = [
   {
     name: 'legacyUserTransformer.ts',
@@ -42,7 +40,7 @@ export default function Home() {
         <Hero />
         <TrustedBy />
 
-        <section className="max-w-3xl mx-auto px-4 pb-24">
+        <section id="benchmarks" className="max-w-3xl mx-auto px-4 pb-24">
           <div
             className="rounded-drawer border p-6"
             style={{ background: 'rgba(18,18,22,0.7)', borderColor: 'rgba(255,255,255,0.07)', backdropFilter: 'blur(16px)' }}

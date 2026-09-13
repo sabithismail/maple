@@ -1,6 +1,6 @@
 export default function Hero() {
   return (
-    <section className="relative z-10 flex flex-col items-center text-center pt-28 pb-16 px-4">
+    <section id="hero" className="relative z-10 flex flex-col items-center text-center pt-28 pb-16 px-4">
       <div className="font-code text-xs px-3 py-1 rounded-full border mb-6" style={{ borderColor: 'rgba(56,189,248,0.25)', color: '#4DA6FF', background: 'rgba(56,189,248,0.08)' }}>
         Maple Engine 2.4 Released &mdash; AST &amp; Dynamic Reachability Analysis
       </div>
@@ -16,18 +16,19 @@ export default function Hero() {
       </p>
 
       <div className="flex flex-col sm:flex-row gap-3 mt-8">
-        <button
-          className="font-headline font-semibold px-6 py-3 rounded-sm"
+        <a
+          href="/signup"
+          className="font-headline font-semibold px-6 py-3 rounded-sm inline-block"
           style={{ background: '#38BDF8', color: '#082F49', boxShadow: '0 0 16px rgba(56,189,248,0.4)' }}
         >
           Audit Your Repository Free &rarr;
-        </button>
-        <button
+        </a>
+        <span
           className="font-code text-sm px-6 py-3 rounded-sm border"
           style={{ borderColor: 'rgba(255,255,255,0.1)', color: '#e5e1e4', background: 'rgba(255,255,255,0.04)' }}
         >
           $ npx maple-scan
-        </button>
+        </span>
       </div>
     </section>
   );
